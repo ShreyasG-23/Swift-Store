@@ -1,0 +1,143 @@
+
+.signup-container {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: "Poppins", sans-serif;
+  background-color: #fff;
+}
+
+.signup-left {
+  flex: 1;
+  background: #fff;
+  color: #000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 80px;
+  border-top-left-radius: 20px;
+  border-bottom-left-radius: 20px;
+}
+
+.brand {
+  position: absolute;
+  top: 40px;
+  left: 80px;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.signup-form {
+  width: 80%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 50px;
+}
+
+.signup-form h2 {
+  font-size: 1.8rem;
+  margin-bottom: 10px;
+}
+
+.signup-form input {
+  padding: 12px;
+  border-radius: 30px;
+  border: none;
+  outline: none;
+  background-color: #e8ebf1;
+  font-size: 0.95rem;
+}
+
+.btn-signup {
+  background-color: #000;
+  color: #fff;
+  border: none;
+  padding: 12px;
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+.btn-signup:hover {
+  background-color: #111;
+}
+
+.divider {
+  text-align: center;
+  color: #aaa;
+  margin: 10px 0;
+}
+
+.btn-login {
+  background-color: #f1f1f1;
+  color: #333;
+  border: none;
+  padding: 12px;
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+.btn-login:hover {
+  background-color: #e1e1e1;
+}
+
+.signup-right {
+  flex: 1;
+  background: linear-gradient(135deg, #000000, #1a1a1a);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 80px;
+  border-top-right-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
+.welcome-text h2 {
+  font-size: 2.5rem;
+  margin-top: 150px;
+}
+
+.welcome-text p {
+  color: #bbb;
+  font-size: 1rem;
+}
+.swiftstore-logo-copy {
+  width: 500px;
+  height: 500px;
+  filter: drop-shadow(0 0 10px rgba(0, 200, 255, 0.3));
+  border-radius: 20px;
+  margin-bottom: 150px;
+}
+
+@media (max-width: 900px) {
+  .signup-container {
+    flex-direction: column-reverse;
+  }
+
+  .signup-left,
+  .signup-right {
+    width: 100%;
+    border-radius: 0;
+    padding: 40px;
+  }
+
+  .signup-form {
+    width: 90%;
+  }
+
+  .brand {
+    position: static;
+    margin-bottom: 20px;
+  }
+}

@@ -1,0 +1,149 @@
+.admin-container {
+  font-family: "Poppins", sans-serif;
+  background: #fafafa;
+  min-height: 100vh;
+  padding: 60px 80px;
+  color: #111;
+}
+
+.admin-title {
+  text-align: center;
+  font-size: 2rem;
+  margin-bottom: 40px;
+  color: #000;
+}
+
+.product-form {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  padding: 30px;
+  max-width: 700px;
+  margin: 0 auto 40px;
+}
+
+.product-form input,
+.product-form textarea {
+  width: 100%;
+  margin-bottom: 15px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  outline: none;
+  font-size: 1rem;
+  background-color: #d4d5d5;
+}
+
+.product-form textarea {
+  resize: none;
+  height: 80px;
+}
+
+.preview-img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  margin: 10px auto;
+  border: 2px solid #ddd;
+}
+
+.btn-add {
+  background-color: #000;
+  color: #fff;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 30px;
+  cursor: pointer;
+  display: block;
+  margin: 0 auto;
+  transition: 0.3s;
+}
+
+.btn-add:hover {
+  background-color: #333;
+}
+
+.product-list {
+  background: #fff;
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+td img {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.btn-edit {
+  background-color: #272525;
+  color: #fff;
+  border: none;
+  border-radius: 30px;
+  padding: 8px 15px;
+  cursor: pointer;
+  transition: 0.3s;
+  margin-right: 5px;
+}
+
+.btn-edit:hover {
+  background-color: #272525;
+}
+
+.btn-delete {
+  background-color: #ff3b3b;
+  color: #fff;
+  border: none;
+  border-radius: 30px;
+  padding: 8px 15px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.btn-delete:hover {
+  background-color: #e82e2e;
+}
+
+.product-form input[type="text"],
+.product-form input[type="number"],
+.product-form textarea,
+.product-form input[type="file"] {
+  height: 50px;       
+  display: flex;
+  align-items: center;
+}
+
+.product-form textarea {
+  resize: none;
+  padding-top: 12px;
+  height: 50px !important; 
+}
+
+.product-form input,
+.product-form textarea {
+  width: 100%;
+  margin-bottom: 15px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  background-color: #d4d5d5;
+  font-size: 1rem;
+  outline: none;
+  box-sizing: border-box;
+}
