@@ -3,7 +3,9 @@ package com.swiftstore.swiftstore_backend.entity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "orders")
@@ -13,37 +15,78 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 🟢 Fix: Ignore Hibernate proxy fields during JSON serialization
+    // High-visibility queue token number (e.g. #TK-101)
+    @Column(length = 32)
+    private String tokenNumber;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "password"})
     private User user;
 
+    // The campus break scheduled for this pickup
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "break_schedule_id")
+    private BreakSchedule breakSchedule;
+
     private Double totalAmount;
-    private String status = "Processing";
+
+    // Lifecycle status: ORDER_PLACED -> PAYMENT_CONFIRMED -> PREPARING -> READY_FOR_PICKUP -> COLLECTED
+    @Column(nullable = false)
+    private String status = "ORDER_PLACED";
+
+    // Payment status: PENDING, PAID, FAILED
+    @Column(nullable = false)
+    private String paymentStatus = "PENDING";
+
+    // Payment mode: UPI / Google Pay, Student ID Wallet, Card, Cash
+    private String paymentMethod = "UPI";
+
+    // Scheduled Break Slot name for express kitchen display
+    private String pickupSlot = "Morning Break (10:50 – 11:10 AM)";
+
     private LocalDateTime orderDate = LocalDateTime.now();
+
+    // Secure, tamper-proof UUID token encoded into student's digital receipt QR code
+    @Column(unique = true, nullable = false, length = 64)
+    private String qrSecretToken = UUID.randomUUID().toString();
+
+    // When the order was scanned and handed over at the canteen counter
+    private LocalDateTime collectedAt;
+
+    private String notes;
 
     @Column(columnDefinition = "TEXT")
     private String itemsJson;
 
-    @Transient
-    private List<OrderItem> items;
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<OrderItem> orderItems = new ArrayList<>();
 
-    // Constructors
-    public Order() {}
-    public Order(User user, Double totalAmount, String status, List<OrderItem> items) {
-        this.user = user;
-        this.totalAmount = totalAmount;
-        this.status = status;
-        this.items = items;
+    public Order() {
+        this.qrSecretToken = UUID.randomUUID().toString();
+        this.orderDate = LocalDateTime.now();
     }
 
-    // Getters & setters
+    public Order(User user, BreakSchedule breakSchedule, Double totalAmount, String status, String paymentStatus) {
+        this();
+        this.user = user;
+        this.breakSchedule = breakSchedule;
+        this.totalAmount = totalAmount;
+        this.status = status;
+        this.paymentStatus = paymentStatus;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
+    public String getTokenNumber() { return tokenNumber; }
+    public void setTokenNumber(String tokenNumber) { this.tokenNumber = tokenNumber; }
+
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+
+    public BreakSchedule getBreakSchedule() { return breakSchedule; }
+    public void setBreakSchedule(BreakSchedule breakSchedule) { this.breakSchedule = breakSchedule; }
 
     public Double getTotalAmount() { return totalAmount; }
     public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }
@@ -51,36 +94,35 @@ public class Order {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPickupSlot() { return pickupSlot; }
+    public void setPickupSlot(String pickupSlot) { this.pickupSlot = pickupSlot; }
+
     public LocalDateTime getOrderDate() { return orderDate; }
     public void setOrderDate(LocalDateTime orderDate) { this.orderDate = orderDate; }
+
+    public String getQrSecretToken() { return qrSecretToken; }
+    public void setQrSecretToken(String qrSecretToken) { this.qrSecretToken = qrSecretToken; }
+
+    public LocalDateTime getCollectedAt() { return collectedAt; }
+    public void setCollectedAt(LocalDateTime collectedAt) { this.collectedAt = collectedAt; }
+
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
 
     public String getItemsJson() { return itemsJson; }
     public void setItemsJson(String itemsJson) { this.itemsJson = itemsJson; }
 
-    public List<OrderItem> getItems() { return items; }
-    public void setItems(List<OrderItem> items) { this.items = items; }
+    public List<OrderItem> getOrderItems() { return orderItems; }
+    public void setOrderItems(List<OrderItem> orderItems) { this.orderItems = orderItems; }
 
-    public static class OrderItem {
-        private Long id;
-        private String name;
-        private Double price;
-        private Integer qty;
-
-        public OrderItem() {}
-        public OrderItem(Long id, String name, Double price, Integer qty) {
-            this.id = id;
-            this.name = name;
-            this.price = price;
-            this.qty = qty;
-        }
-
-        public Long getId() { return id; }
-        public void setId(Long id) { this.id = id; }
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
-        public Double getPrice() { return price; }
-        public void setPrice(Double price) { this.price = price; }
-        public Integer getQty() { return qty; }
-        public void setQty(Integer qty) { this.qty = qty; }
+    public void addOrderItem(OrderItem item) {
+        orderItems.add(item);
+        item.setOrder(this);
     }
 }

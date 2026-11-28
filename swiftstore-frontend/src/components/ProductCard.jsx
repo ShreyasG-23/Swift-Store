@@ -1,44 +1,106 @@
 import React, { useState } from "react";
-import "../styles/Shop.css";
+import { showToast } from "../services/toast";
 
-const placeholder =
-  "data:image/svg+xml;charset=UTF-8," +
-  encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect fill='#f3f3f3' width='100%' height='100%'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#999' font-family='Arial' font-size='20'>No Image</text></svg>`
-  );
+const ProductCard = ({ product, onQuickView, isStoreOpen = true }) => {
+  const [isAdding, setIsAdding] = useState(false);
 
-const ProductCard = ({ product }) => {
-  const [imgSrc, setImgSrc] = useState(
-    product?.imageUrl
-      ? product.imageUrl.startsWith("http")
-        ? product.imageUrl
-        : 
-          `http://localhost:8080${product.imageUrl.startsWith("/") ? "" : "/"}${product.imageUrl}`
-      : placeholder
-  );
+  const isExplicitlyUnavailable = product.isAvailable === false;
+  const isOutOfStock = product.stockQuantity !== undefined && product.stockQuantity <= 0;
+  const canOrder = isStoreOpen && !isExplicitlyUnavailable && !isOutOfStock;
 
-  const handleAddToCart = () => {
-    let cart = JSON.parse(localStorage.getItem("cart")) || [];
-    cart.push(product);
+  const handleAddToCart = (e) => {
+    e.stopPropagation();
+    if (!isStoreOpen) {
+      showToast("Canteen is currently closed by shopkeeper!", "error");
+      return;
+    }
+    if (isExplicitlyUnavailable) {
+      showToast(`"${product.name}" is marked as unavailable by the canteen.`, "error");
+      return;
+    }
+    if (isOutOfStock) {
+      showToast("This item is currently out of stock!", "error");
+      return;
+    }
+
+    setIsAdding(true);
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    const existingIndex = cart.findIndex((item) => String(item.id) === String(product.id));
+
+    if (existingIndex >= 0) {
+      cart[existingIndex].quantity = (cart[existingIndex].quantity || 1) + 1;
+    } else {
+      cart.push({ ...product, quantity: 1 });
+    }
+
     localStorage.setItem("cart", JSON.stringify(cart));
-    alert(`${product.name} added to cart!`);
+    window.dispatchEvent(new Event("cartUpdated"));
+    showToast(`Added "${product.name}" to pre-order bag! 🛍️`, "success");
+
+    setTimeout(() => setIsAdding(false), 300);
   };
 
   return (
-    <div className="product-card">
-      <div className="product-image-wrap">
+    <div className={`canteen-food-card ${!canOrder ? "sold-out" : ""}`}>
+      {/* Food Image with Badges */}
+      <div className="cfc-image-wrap" onClick={() => onQuickView && onQuickView(product)}>
         <img
-          src={imgSrc}
+          src={product.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80"}
           alt={product.name}
-          onError={() => setImgSrc(placeholder)}
+          loading="lazy"
+          onError={(e) => {
+            e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80";
+          }}
         />
+        <div className="cfc-top-badges">
+          <span className="cfc-category-badge">{product.category || "Snacks"}</span>
+          <span className="cfc-prep-badge">⏱️ {product.prepTimeMinutes || 5}m prep</span>
+        </div>
+
+        {!canOrder && (
+          <div className="sold-out-overlay">
+            {!isStoreOpen ? "Store Closed" : isExplicitlyUnavailable ? "Unavailable" : "Out of Stock"}
+          </div>
+        )}
       </div>
 
-      <h3>{product.name}</h3>
-      <p className="desc">{product.description}</p>
-      <p className="price">₹{product.price}</p>
+      {/* Card Content */}
+      <div className="cfc-content">
+        <h3 className="cfc-title" onClick={() => onQuickView && onQuickView(product)}>
+          {product.name}
+        </h3>
+        <p className="cfc-description">{product.description}</p>
 
-      <button onClick={handleAddToCart}>Add to Cart</button>
+        <div className="cfc-footer">
+          <div className="cfc-price-box">
+            <span className="cfc-currency">₹</span>
+            <span className="cfc-price">{product.price}</span>
+            <span className="cfc-stock-info">
+              {isExplicitlyUnavailable
+                ? "Marked Unavailable"
+                : isOutOfStock
+                ? "0 in stock"
+                : `${product.stockQuantity || 40} available`}
+            </span>
+          </div>
+
+          <button
+            onClick={handleAddToCart}
+            disabled={!canOrder || isAdding}
+            className={`btn-canteen-add ${isAdding ? "adding" : ""}`}
+          >
+            {isAdding
+              ? "Added!"
+              : !isStoreOpen
+              ? "Store Closed"
+              : isExplicitlyUnavailable
+              ? "Unavailable"
+              : isOutOfStock
+              ? "Out of Stock"
+              : "+ Add"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

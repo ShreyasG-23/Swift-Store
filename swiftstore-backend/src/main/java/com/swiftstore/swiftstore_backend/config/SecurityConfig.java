@@ -32,17 +32,14 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // allow your frontend host(s)
         config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:5174"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
-        // expose headers if needed
         config.setExposedHeaders(List.of("Authorization", "Content-Type"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
-        // also explicitly register uploads so static images have CORS applied
         source.registerCorsConfiguration("/uploads/**", config);
         return source;
     }
@@ -55,14 +52,23 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // public auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        // allow static images to be loaded by browser
+                        // static uploads
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
-                        // product API: public GET
+                        // public food menu, breaks info, and store open/close status
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
-                        // admin-only product modifications
-                        .requestMatchers(HttpMethod.POST, "/api/products/**").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/products/**").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/breaks/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/store/status").permitAll()
+                        // shopkeeper-only routes
+                        .requestMatchers("/api/shopkeeper/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        .requestMatchers("/api/store/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        .requestMatchers(HttpMethod.POST, "/api/products/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        .requestMatchers(HttpMethod.PUT, "/api/products/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        .requestMatchers(HttpMethod.POST, "/api/breaks/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        .requestMatchers(HttpMethod.PUT, "/api/breaks/**").hasAnyAuthority("ADMIN", "SHOPKEEPER")
+                        // orders and payments require authentication
+                        .requestMatchers("/api/orders/**").authenticated()
+                        .requestMatchers("/api/payments/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

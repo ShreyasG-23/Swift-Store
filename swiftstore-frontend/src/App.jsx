@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Home from "./pages/Home";
@@ -10,20 +10,46 @@ import AdminPanel from "./pages/AdminPanel";
 import Checkout from "./pages/Checkout";
 import AdminOrders from "./pages/AdminOrders";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ToastContainer from "./components/Toast";
+import "./styles/global.css";
+
+// Helper component to redirect admins away from student shopping routes
+const StudentOnlyRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const isAdmin = user?.role === "ADMIN" || user?.role === "SHOPKEEPER";
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
+  return children;
+};
+
+// Helper component to redirect students away from admin routes
+const AdminOnlyRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const isAdmin = user?.role === "ADMIN" || user?.role === "SHOPKEEPER";
+  if (!isAdmin) {
+    return <Navigate to="/home" replace />;
+  }
+  return children;
+};
 
 function App() {
   return (
     <Router>
+      <ToastContainer />
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
 
+        {/* Student Routes */}
         <Route
           path="/home"
           element={
             <ProtectedRoute>
-              <Home />
+              <StudentOnlyRoute>
+                <Home />
+              </StudentOnlyRoute>
             </ProtectedRoute>
           }
         />
@@ -31,7 +57,9 @@ function App() {
           path="/shop"
           element={
             <ProtectedRoute>
-              <Shop />
+              <StudentOnlyRoute>
+                <Shop />
+              </StudentOnlyRoute>
             </ProtectedRoute>
           }
         />
@@ -39,7 +67,19 @@ function App() {
           path="/cart"
           element={
             <ProtectedRoute>
-              <Cart />
+              <StudentOnlyRoute>
+                <Cart />
+              </StudentOnlyRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <StudentOnlyRoute>
+                <Checkout />
+              </StudentOnlyRoute>
             </ProtectedRoute>
           }
         />
@@ -47,10 +87,14 @@ function App() {
           path="/orders"
           element={
             <ProtectedRoute>
-              <Orders />
+              <StudentOnlyRoute>
+                <Orders />
+              </StudentOnlyRoute>
             </ProtectedRoute>
           }
         />
+
+        {/* Shared Profile */}
         <Route
           path="/profile"
           element={
@@ -59,20 +103,15 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/checkout"
-          element={
-            <ProtectedRoute>
-              <Checkout />
-            </ProtectedRoute>
-          }
-        />
 
+        {/* Shopkeeper Admin Routes */}
         <Route
           path="/admin"
           element={
             <ProtectedRoute>
-              <AdminPanel />
+              <AdminOnlyRoute>
+                <AdminPanel />
+              </AdminOnlyRoute>
             </ProtectedRoute>
           }
         />
@@ -80,10 +119,15 @@ function App() {
           path="/admin-orders"
           element={
             <ProtectedRoute>
-              <AdminOrders />
+              <AdminOnlyRoute>
+                <AdminOrders />
+              </AdminOnlyRoute>
             </ProtectedRoute>
           }
         />
+
+        {/* Catch-all redirect */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
   );

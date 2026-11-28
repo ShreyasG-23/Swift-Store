@@ -1,32 +1,44 @@
-.loader-container {
+/* Loader Styles - Clean Minimal & Intuitive */
+.loader-super-wrapper {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  height: 80vh;
-  color: #333;
+  justify-content: center;
+  min-height: 360px;
+  gap: 16px;
 }
 
-.spinner {
-  border: 5px solid #f3f3f3;
-  border-top: 5px solid #00c2ff;
+.loader-logo-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loader-inner-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.loader-orbit-ring {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  width: 50px;
-  height: 50px;
-  animation: spin 1s linear infinite;
-  margin-bottom: 1rem;
+  border: 2px solid var(--border-subtle);
+  border-top-color: var(--primary);
+  animation: spinRing 0.8s linear infinite;
 }
 
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
+@keyframes spinRing {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
-.loader-container p {
-  font-size: 1rem;
-  color: #555;
+.loader-status-text {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-weight: 500;
 }

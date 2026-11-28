@@ -49,9 +49,21 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
+            String effectiveRole = role != null ? role.toUpperCase() : "STUDENT";
+            authorities.add(new SimpleGrantedAuthority(effectiveRole));
+
+            if ("ADMIN".equals(effectiveRole) || "SHOPKEEPER".equals(effectiveRole)) {
+                authorities.add(new SimpleGrantedAuthority("ADMIN"));
+                authorities.add(new SimpleGrantedAuthority("SHOPKEEPER"));
+            } else {
+                authorities.add(new SimpleGrantedAuthority("USER"));
+                authorities.add(new SimpleGrantedAuthority("STUDENT"));
+            }
+
             UserDetails userDetails = User.withUsername(username)
                     .password("") // no password check needed
-                    .authorities(Collections.singletonList(new SimpleGrantedAuthority(role != null ? role : "USER")))
+                    .authorities(authorities)
                     .build();
 
             UsernamePasswordAuthenticationToken authToken =

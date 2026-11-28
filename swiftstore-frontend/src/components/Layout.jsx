@@ -1,18 +1,15 @@
-
 import React from "react";
 import Navbar from "./Navbar";
-import Footer from "./Footer"; 
+import Footer from "./Footer";
 import "../styles/Layout.css";
 
 const Layout = ({ children }) => {
   return (
-    <div className="layout">
+    <div className="layout-root">
       <Navbar />
-
-      <main className="main-content">
+      <main className="layout-main-content">
         {children}
       </main>
-
       <Footer />
     </div>
   );

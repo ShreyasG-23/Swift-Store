@@ -16,7 +16,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/products")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:5174"})
 public class ProductController {
 
     private final ProductService service;
@@ -26,9 +26,9 @@ public class ProductController {
         this.service = service;
     }
 
-    // ✅ Image Upload Endpoint
+    // Image Upload Endpoint
     @PostMapping("/upload")
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'SHOPKEEPER')")
     public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
         try {
             if (file.isEmpty()) {
@@ -50,47 +50,79 @@ public class ProductController {
         }
     }
 
-    // ✅ Public: Get all products
+    // Public: Get all products or filter by category
     @GetMapping
-    public List<Product> getAll() {
+    public List<Product> getAll(@RequestParam(required = false) String category) {
+        if (category != null && !category.equalsIgnoreCase("All")) {
+            return service.findByCategory(category);
+        }
         return service.findAll();
     }
 
-    // ✅ Add new product
-    @PreAuthorize("hasAuthority('ADMIN')")
+    // Add new product with category, stock, and prep time
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'SHOPKEEPER')")
     @PostMapping("/add")
     public ResponseEntity<?> addProduct(@RequestBody Product product) {
         Product saved = service.save(product);
-        return ResponseEntity.ok(Map.of("message", "Product added successfully!", "product", saved));
+        return ResponseEntity.ok(Map.of("message", "Product added to menu successfully!", "product", saved));
     }
 
-    // ✅ Delete product
-    @PreAuthorize("hasAuthority('ADMIN')")
+    // Delete product cleanly without Foreign Key constraints
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'SHOPKEEPER')")
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
-        return service.findById(id)
-                .map(p -> {
-                    service.deleteById(id);
-                    return ResponseEntity.ok(Map.of("message", "Product deleted successfully!"));
-                })
-                .orElse(ResponseEntity.status(404).body(Map.of("error", "Product not found")));
+        try {
+            service.deleteById(id);
+            return ResponseEntity.ok(Map.of("message", "Product deleted successfully from canteen menu!"));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to delete product: " + e.getMessage()));
+        }
     }
+
+    // Update product details, price, category, stock, or availability
     @PutMapping("/update/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'SHOPKEEPER')")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Product updated) {
-
         return service.findById(id).map(product -> {
-
             product.setName(updated.getName());
             product.setPrice(updated.getPrice());
             product.setDescription(updated.getDescription());
             product.setImageUrl(updated.getImageUrl());
+            if (updated.getCategory() != null) product.setCategory(updated.getCategory());
+            if (updated.getStockQuantity() != null) product.setStockQuantity(updated.getStockQuantity());
+            if (updated.getIsAvailable() != null) product.setIsAvailable(updated.getIsAvailable());
+            if (updated.getPrepTimeMinutes() != null) product.setPrepTimeMinutes(updated.getPrepTimeMinutes());
 
             Product saved = service.save(product);
-
             return ResponseEntity.ok(Map.of("message", "Product updated", "product", saved));
-
         }).orElse(ResponseEntity.status(404).body(Map.of("error", "Product not found")));
     }
 
+    // Shopkeeper updates stock count
+    @PutMapping("/{id}/stock")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'SHOPKEEPER')")
+    public ResponseEntity<?> updateStock(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
+        Integer stock = body.get("stockQuantity");
+        if (stock == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "stockQuantity is required"));
+        }
+        try {
+            Product updated = service.updateStock(id, stock);
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Shopkeeper toggles item availability (In Stock / Sold Out)
+    @PutMapping("/{id}/toggle-availability")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'SHOPKEEPER')")
+    public ResponseEntity<?> toggleAvailability(@PathVariable Long id) {
+        try {
+            Product updated = service.toggleAvailability(id);
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 }
